@@ -1,0 +1,27 @@
+// Reglas de seguridad
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Usuarios: solo admin puede gestionarlos
+    match /users/{id} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // Productos: admin y venta pueden leer; solo admin puede crear/editar
+    match /products/{id} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // Ventas: admin y venta pueden leer y escribir
+    match /sales/{id} {
+      allow read, write: if request.auth != null
+        && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["admin", "venta"]);
+    }
+
+  }
+}
